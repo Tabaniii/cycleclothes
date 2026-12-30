@@ -52,7 +52,7 @@ export default function DropoffMap() {
   );
 
   useEffect(() => {
-    function useJakarta(message: string) {
+    function showJakarta(message: string) {
       setCoords(JAKARTA);
       setUsingFallback(true);
       setNotice(message);
@@ -61,12 +61,12 @@ export default function DropoffMap() {
     if (typeof window === 'undefined') return;
 
     if (!window.isSecureContext) {
-      useJakarta('Peta butuh koneksi aman (HTTPS). Menampilkan peta Jakarta.');
+      showJakarta('Peta butuh koneksi aman (HTTPS). Menampilkan peta Jakarta.');
       return;
     }
 
     if (!navigator.geolocation) {
-      useJakarta('Peramban tidak mendukung deteksi lokasi. Menampilkan peta Jakarta.');
+      showJakarta('Peramban tidak mendukung deteksi lokasi. Menampilkan peta Jakarta.');
       return;
     }
 
@@ -79,7 +79,7 @@ export default function DropoffMap() {
         setUsingFallback(false);
         setNotice('');
       },
-      (error) => useJakarta(fallbackMessage(error)),
+      (error) => showJakarta(fallbackMessage(error)),
       {
         enableHighAccuracy: true,
         timeout: 8000,
@@ -129,10 +129,10 @@ export default function DropoffMap() {
           <svg viewBox="0 0 24 24" className="mt-0.5 h-5 w-5 shrink-0" fill="currentColor" aria-hidden>
             <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
           </svg>
-          Nearest Drop-off
+          Contoh lokasi drop-off
         </p>
         <p className="mt-1 pl-7 text-xs text-brand-green/80">Central Hall, Sudirman</p>
-        <p className="pl-7 text-xs text-brand-green/65">Open until 18:00</p>
+        <p className="pl-7 text-xs text-brand-green/65">Buka hingga 18:00</p>
       </div>
     </div>
   );

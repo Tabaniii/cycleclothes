@@ -1,164 +1,98 @@
-'use client';
-
-import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, HeartHandshake, ShoppingBag, ChevronDown } from 'lucide-react';
+import { ArrowRight, HandHeart, MapPin, Shirt, ShoppingBag, UsersRound } from 'lucide-react';
 
-const STATS = [
-  { value: 1200, suffix: '+', label: 'Pakaian Tersalurkan' },
-  { value: 15, suffix: '+', label: 'Mitra Yayasan' },
-  { value: 100, suffix: '%', label: 'Dampak Berkelanjutan' },
+const paths = [
+  {
+    href: '/preloved',
+    image: 'shop',
+    icon: ShoppingBag,
+    label: 'Preloved',
+    lines: ['Beli Pakaian', 'Layak Pakai'],
+    action: 'Mulai Belanja',
+  },
+  {
+    href: '/donasi',
+    image: 'give',
+    icon: HandHeart,
+    label: 'Donasi',
+    lines: ['Salurkan untuk', 'Bencana Alam'],
+    action: 'Donasi Sekarang',
+  },
 ];
 
-function CountUp({
-  to,
-  suffix = '',
-  duration = 1500,
-}: {
-  to: number;
-  suffix?: string;
-  duration?: number;
-}) {
-  const [value, setValue] = useState(0);
-
-  useEffect(() => {
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (reduced) {
-      setValue(to);
-      return;
-    }
-
-    let raf = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const progress = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(Math.round(to * eased));
-      if (progress < 1) raf = requestAnimationFrame(tick);
-    };
-
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [to, duration]);
-
-  return (
-    <span>
-      {value.toLocaleString('id-ID')}
-      {suffix}
-    </span>
-  );
-}
+const sampleImpact = [
+  { icon: Shirt, total: '1.240+', label: 'Pakaian Tersalurkan' },
+  { icon: UsersRound, total: '580+', label: 'Donatur Bergabung' },
+  { icon: MapPin, total: '3', label: 'Daerah Bencana Terbantu' },
+];
 
 export function HeroSection() {
   return (
-    <section className="relative isolate flex min-h-[calc(100dvh-5rem)] flex-col justify-between overflow-hidden px-6 py-8 sm:px-10 sm:py-12 lg:px-16 lg:py-14">
-      {/* Subtle ambient glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-40 left-1/2 -z-10 h-[550px] w-[550px] -translate-x-1/2 rounded-full bg-brand-light-green/10 blur-[140px]"
-      />
-
-      <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
-        {/* Left Column: Copy & Actions */}
-        <div className="flex flex-col items-start text-left lg:col-span-7">
-          {/* Category Kicker */}
-          <div className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-brand-light-green">
-            <span className="h-1.5 w-1.5 rounded-full bg-brand-light-green" />
-            <span>Fashion Sirkular & Donasi</span>
-          </div>
-
-          {/* Headline */}
-          <h1 className="mt-4 text-4xl font-extrabold uppercase leading-[1.05] tracking-tight text-white sm:text-5xl lg:text-6xl [text-wrap:balance]">
-            Semua berawal{' '}
-            <span className="block text-brand-cream">
-              dari{' '}
-              <span className="font-instrument italic font-normal text-brand-light-green capitalize">
-                lemarimu.
-              </span>
-            </span>
-          </h1>
-
-          {/* Subtitle */}
-          <p className="mt-5 max-w-xl text-sm leading-relaxed text-brand-cream/80 sm:text-base lg:text-lg [text-wrap:pretty]">
-            Salurkan pakaian layak pakai langsung ke yayasan terverifikasi tanpa perantara, atau
-            temukan koleksi preloved berkualitas dengan transaksi aman.
-          </p>
-
-          {/* Actions */}
-          <div className="mt-8 flex w-full flex-col gap-3.5 sm:w-auto sm:flex-row sm:items-center">
-            <Link
-              href="/donasi"
-              className="group inline-flex items-center justify-center gap-2.5 rounded-full bg-brand-cream px-7 py-3.5 text-sm font-bold text-brand-green shadow-md transition-all duration-200 hover:bg-white hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0"
-            >
-              <HeartHandshake className="h-4 w-4 transition-transform group-hover:scale-110" />
-              <span>Mulai Donasi</span>
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Link>
-
-            <Link
-              href="/preloved"
-              className="group inline-flex items-center justify-center gap-2.5 rounded-full border border-brand-cream/30 bg-brand-cream/5 px-6 py-3.5 text-sm font-semibold text-brand-cream backdrop-blur-sm transition-all duration-200 hover:border-brand-cream/60 hover:bg-brand-cream/15 hover:-translate-y-0.5 active:translate-y-0"
-            >
-              <ShoppingBag className="h-4 w-4 text-brand-light-green transition-transform group-hover:scale-110" />
-              <span>Jelajahi Preloved</span>
-            </Link>
-          </div>
-
-          {/* Minimalist Metrics */}
-          <div className="mt-12 grid w-full max-w-lg grid-cols-3 gap-6 border-t border-brand-cream/15 pt-6">
-            {STATS.map((stat) => (
-              <div key={stat.label} className="flex flex-col">
-                <span className="text-xl font-extrabold tracking-tight text-white sm:text-2xl">
-                  <CountUp to={stat.value} suffix={stat.suffix} />
-                </span>
-                <span className="mt-1 text-xs text-brand-cream/70 sm:text-xs">
-                  {stat.label}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Right Column: Clean Editorial Visual Showcase */}
-        <div className="relative mx-auto w-full max-w-md lg:col-span-5 lg:max-w-none">
-          <div className="group relative aspect-[4/3] w-full overflow-hidden rounded-3xl border border-brand-cream/20 bg-neutral-900 shadow-2xl transition-all duration-500 hover:border-brand-cream/40 sm:aspect-[5/4] lg:aspect-[4/5]">
+    <section>
+      <h1 className="sr-only">Belanja dan donasi pakaian di CycleClothes</h1>
+      <div className="grid gap-3 md:grid-cols-2 lg:gap-5">
+        {paths.map(({ href, image, icon: Icon, label, lines, action }) => (
+          <Link
+            key={href}
+            href={href}
+            className="group relative isolate flex aspect-[1.76] flex-col justify-center items-start rounded-2xl lg:rounded-3xl overflow-hidden pl-[5.5%] text-brand-green bg-[#d8e1c8] last:bg-[#f8dbc4] last:text-[#532e20] [container-type:inline-size]"
+          >
             <Image
-              src="/home/hero-rack.jpg"
-              alt="Koleksi Pakaian Berkelanjutan di CycleClothes"
+              src={`/home/${image}.webp`}
+              alt=""
               fill
-              priority
-              fetchPriority="high"
-              className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 40vw"
+              unoptimized
+              loading="eager"
+              className="-z-10 object-cover object-left-top"
             />
-            {/* Subtle Gradient Scrim for Visual Depth */}
-            <div className="absolute inset-0 bg-gradient-to-t from-brand-green/60 via-transparent to-transparent pointer-events-none" />
-
-            {/* Minimalist Badge Tag */}
-            <div className="absolute bottom-4 left-4 z-10 flex items-center gap-2 rounded-full border border-brand-cream/20 bg-brand-green/80 px-3.5 py-1.5 text-xs text-brand-cream backdrop-blur-md">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-light-green" />
-              <span className="font-medium">100% Circular Fashion</span>
-            </div>
+            <span className="flex items-center gap-[1.25cqw] text-[max(11px,2.4cqw)] font-bold mb-[3cqw]">
+              <Icon className="size-[3.8cqw]" />
+              {label}
+            </span>
+            <h2 className="font-extrabold text-[6.65cqw] tracking-[-0.035em] leading-[1.13]">
+              {lines[0]}
+              <br />
+              {lines[1]}
+            </h2>
+            <span
+              className={`mt-[5cqw] inline-flex items-center gap-[2cqw] rounded-full px-[3.8cqw] h-[max(34px,8cqw)] text-[max(11px,2.5cqw)] font-bold text-white transition-colors ${image === 'shop' ? 'bg-brand-green group-hover:bg-[#2c5b45]' : 'bg-[#ac4e32] group-hover:bg-[#903d27]'}`}
+            >
+              {action}
+              <ArrowRight className="size-[3.2cqw] motion-safe:transition-transform group-hover:translate-x-1" />
+            </span>
+          </Link>
+        ))}
+      </div>
+      <dl
+        aria-label="Contoh dampak CycleClothes"
+        className="grid grid-cols-3 divide-x divide-brand-green/15 py-6 lg:py-8 border-b border-brand-green/15"
+      >
+        {sampleImpact.map(({ icon: Icon, total, label }) => (
+          <div
+            key={label}
+            className="flex flex-col items-center justify-start md:justify-center md:flex-row gap-1 md:gap-4 px-1"
+          >
+            <dt className="sr-only">{label}</dt>
+            <dd className="contents">
+              <span className="flex items-center justify-center rounded-full bg-[#e5ede3] text-brand-green size-9 md:size-12">
+                <Icon className="size-5 md:size-6" strokeWidth={1.7} />
+              </span>
+              <span className="text-center md:text-left">
+                <strong className="block text-xl md:text-2xl lg:text-[28px] font-extrabold text-brand-green tracking-tight">
+                  {total}
+                </strong>
+                <span
+                  aria-hidden
+                  className="block text-[10px] sm:text-xs lg:text-sm text-foreground/75 font-medium"
+                >
+                  {label}
+                </span>
+              </span>
+            </dd>
           </div>
-        </div>
-      </div>
-
-      {/* Bottom Scroll Indicator */}
-      <div className="mt-6 flex items-center justify-center">
-        <Link
-          href="#about-fast-fashion"
-          aria-label="Scroll ke bagian About Fast Fashion"
-          className="group inline-flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-brand-cream/60 transition-colors hover:text-brand-cream"
-        >
-          <span>Eksplorasi</span>
-          <ChevronDown className="h-4 w-4 text-brand-light-green transition-transform duration-300 group-hover:translate-y-0.5" />
-        </Link>
-      </div>
+        ))}
+      </dl>
     </section>
   );
 }
-

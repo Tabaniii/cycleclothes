@@ -24,7 +24,7 @@ export function HomeSearch() {
       <input
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="What happened"
+        placeholder="Cari kebutuhan donasi..."
         aria-label="Cari kebutuhan donasi"
         className="h-14 w-full rounded-full bg-white pl-14 pr-5 text-base text-brand-green shadow-sm placeholder:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light-green"
       />

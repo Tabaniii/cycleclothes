@@ -2,28 +2,15 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { Card } from '@/components/ui/card';
+import { ProductInfo, ConditionBadge } from './ProductInfo';
 import { UserBadgePill } from '@/components/UserBadgePill';
 import { WishlistButton } from '@/components/WishlistButton';
 import { useOptionalWishlist } from '@/components/WishlistProvider';
-import { formatIdr } from '@/lib/utils';
+
 import { productImageUrl } from '@/lib/storage';
 import type { Listing } from '@/types/database';
 
-const CONDITION_LABEL: Record<string, string> = {
-  new: 'Baru',
-  like_new: 'Seperti baru',
-  good: 'Bagus',
-  fair: 'Cukup',
-};
-
-export function ListingCard({
-  listing,
-  showWishlist = true,
-}: {
-  listing: Listing;
-  showWishlist?: boolean;
-}) {
+export function ListingCard({ listing, showWishlist = true }: { listing: Listing; showWishlist?: boolean }) {
   const src = productImageUrl(listing.images?.[0], 600);
   const sellerName = listing.profiles?.full_name || 'Penjual';
   const wishlist = useOptionalWishlist();
@@ -32,41 +19,35 @@ export function ListingCard({
   const canSave = showWishlist && isLoggedIn && !isOwn;
 
   return (
-    <Card className="relative overflow-hidden bg-white">
+    <article className="relative">
       {canSave ? (
         <WishlistButton listingId={listing.id} size="sm" className="absolute right-2 top-2 z-10" />
       ) : null}
-      <Link href={`/preloved/${listing.id}`} className="block">
-        <div className="relative aspect-[4/5] bg-brand-cream">
+      <Link href={`/preloved/${listing.id}`} className="group block">
+        <div className="relative aspect-square rounded-2xl bg-stone-200 overflow-hidden">
           {src ? (
             <Image
               src={src}
               alt={listing.title}
               fill
               sizes="(max-width: 768px) 50vw, 25vw"
-              className="object-cover"
+              className="object-cover motion-safe:transition-transform duration-500 group-hover:scale-105"
             />
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-brand-green/50">
               Tanpa foto
             </div>
           )}
+          <ConditionBadge condition={listing.condition} />
         </div>
-        <div className="space-y-1 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs uppercase tracking-wide text-brand-green/60">
-              {listing.category || 'Pakaian'} · {listing.size || 'All'}
-            </p>
-            <UserBadgePill status={listing.profiles?.badge_status} compact />
-          </div>
-          <h3 className="line-clamp-2 font-semibold text-brand-green">{listing.title}</h3>
-          <p className="text-sm font-bold text-brand-green">{formatIdr(listing.price)}</p>
-          <p className="text-xs text-brand-green/70">
-            {sellerName} · {CONDITION_LABEL[listing.condition || ''] || 'Bekas layak'}
-            {listing.location ? ` · ${listing.location}` : ''}
-          </p>
+        <ProductInfo title={listing.title} price={Number(listing.price)} size={listing.size} />
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-brand-green/70">
+          {listing.category && <span className="capitalize">{listing.category} ·</span>}
+          {sellerName}
+          {listing.location ? ` · ${listing.location}` : ''}
+          <UserBadgePill status={listing.profiles?.badge_status} compact />
         </div>
       </Link>
-    </Card>
+    </article>
   );
 }

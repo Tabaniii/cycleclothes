@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { DonationSteps } from '../DonationSteps';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -26,7 +27,11 @@ type ImpactPhoto = {
 
 const IMPACT_PHOTOS: ImpactPhoto[] = [
   { src: '/assets/images/impact-1.jpg', alt: 'Wilayah terdampak bencana', objectPosition: 'left center' },
-  { src: '/assets/images/impact-2.jpg', alt: 'Bangunan yang rusak dan membutuhkan bantuan', objectPosition: 'center' },
+  {
+    src: '/assets/images/impact-2.jpg',
+    alt: 'Bangunan yang rusak dan membutuhkan bantuan',
+    objectPosition: 'center',
+  },
   { src: '/assets/images/impact-3.jpg', alt: 'Bantuan pakaian untuk disalurkan', objectPosition: 'center' },
 ];
 
@@ -73,7 +78,7 @@ const FALLBACK_CHARITIES: CharityCard[] = [
 ];
 
 const PILL_CLASS =
-  'inline-flex min-w-[16rem] items-center justify-center rounded-full bg-brand-cream px-8 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand-green transition-colors hover:bg-brand-cream/90 sm:text-sm';
+  'inline-flex min-w-[16rem] items-center justify-center rounded-full bg-brand-green px-8 py-3 text-xs font-semibold text-white transition-colors hover:bg-brand-green/90 sm:text-sm';
 
 function splitOrgName(legalName: string) {
   const prefixes = ['Panti Asuhan', 'Panti Jompo', 'Yayasan'];
@@ -123,7 +128,14 @@ function PinIcon() {
 
 function PhoneIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="mt-0.5 h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+    <svg
+      viewBox="0 0 24 24"
+      className="mt-0.5 h-3.5 w-3.5 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      aria-hidden
+    >
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -133,40 +145,48 @@ function PhoneIcon() {
   );
 }
 
+async function fetchResults(nextQuery: string, nextSort: string) {
+  const params = new URLSearchParams({ status: 'open', limit: '12', sort: nextSort });
+  if (nextQuery) params.set('q', nextQuery);
+  const res = await fetch(`/api/wishlists?${params.toString()}`);
+  const body = (await res.json()) as Paginated<DonationWishlist> & { error?: string };
+  if (!res.ok) throw new Error(body.error || 'Gagal memuat donasi.');
+  return body.data;
+}
+
 export function DonationLanding() {
-  const searchParams = useSearchParams();
-  const [items, setItems] = useState<DonationWishlist[]>([]);
-  const [query, setQuery] = useState(() => searchParams.get('q') || '');
+  const initialQuery = useSearchParams().get('q') || '';
   const [sort, setSort] = useState('newest');
+  return <DonationResults key={initialQuery} initialQuery={initialQuery} sort={sort} setSort={setSort} />;
+}
+
+function DonationResults({
+  initialQuery,
+  sort,
+  setSort,
+}: {
+  initialQuery: string;
+  sort: string;
+  setSort: (value: string) => void;
+}) {
+  const [items, setItems] = useState<DonationWishlist[]>([]);
+  const [query, setQuery] = useState(initialQuery);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [impactIndex, setImpactIndex] = useState(1);
   const [charityIndex, setCharityIndex] = useState(0);
 
-  async function load(nextQuery = query, nextSort = sort) {
-    setLoading(true);
-    setError('');
-    try {
-      const params = new URLSearchParams({ status: 'open', limit: '12', sort: nextSort });
-      if (nextQuery) params.set('q', nextQuery);
-      const res = await fetch(`/api/wishlists?${params.toString()}`);
-      const body = (await res.json()) as Paginated<DonationWishlist> & { error?: string };
-      if (!res.ok) throw new Error(body.error || 'Gagal memuat donasi.');
-      setItems(body.data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat donasi.');
-      setItems([]);
-    } finally {
-      setLoading(false);
-    }
+  function handleError(err: unknown) {
+    setError(err instanceof Error ? err.message : 'Gagal memuat donasi.');
+    setItems([]);
   }
 
   useEffect(() => {
-    const nextQuery = searchParams.get('q') || '';
-    setQuery(nextQuery);
-    load(nextQuery, sort);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, sort]);
+    fetchResults(initialQuery, sort)
+      .then(setItems)
+      .catch(handleError)
+      .finally(() => setLoading(false));
+  }, [initialQuery, sort]);
 
   const charities = useMemo(() => {
     const mapped = items.map(mapWishlist);
@@ -175,20 +195,27 @@ export function DonationLanding() {
     return FALLBACK_CHARITIES;
   }, [items, query]);
 
-  useEffect(() => {
+  function startLoading() {
     setCharityIndex(0);
-  }, [charities]);
+    setLoading(true);
+    setError('');
+  }
 
   function onSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    load(query.trim(), sort);
+    startLoading();
+    fetchResults(query.trim(), sort)
+      .then(setItems)
+      .catch(handleError)
+      .finally(() => setLoading(false));
   }
 
   const currentCharity = charities[wrapIndex(charityIndex, charities.length)];
 
   return (
-    <div className="bg-brand-green text-brand-cream">
-      <section className="mx-auto max-w-6xl px-6 pb-8 pt-8 sm:px-8 sm:pt-10 lg:px-10">
+    <div className="bg-brand-cream text-foreground">
+      <section className="wrap-site py-8 lg:py-12">
+        <h1 className="section-title text-center mb-6">Donasi Pakaian</h1>
         <div className="mx-auto flex w-full max-w-3xl items-center gap-3">
           <form onSubmit={onSearch} className="relative min-w-0 flex-1">
             <span className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-brand-green/45">
@@ -199,8 +226,11 @@ export function DonationLanding() {
             </span>
             <input
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="What are you looking for"
+              onChange={(event) => {
+                setCharityIndex(0);
+                setQuery(event.target.value);
+              }}
+              placeholder="Cari donasi..."
               aria-label="Cari kebutuhan donasi"
               className="h-12 w-full rounded-full bg-white pl-14 pr-5 text-sm text-brand-green shadow-sm placeholder:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light-green sm:h-14 sm:text-base"
             />
@@ -212,86 +242,36 @@ export function DonationLanding() {
             <span className="sr-only">Urutkan</span>
             <select
               value={sort}
-              onChange={(event) => setSort(event.target.value)}
-              className="h-10 appearance-none rounded-full bg-brand-cream py-2 pl-4 pr-9 text-[11px] font-medium text-brand-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light-green sm:text-xs"
+              onChange={(event) => {
+                startLoading();
+                setQuery(initialQuery);
+                setSort(event.target.value);
+              }}
+              className="h-12 appearance-none rounded-full bg-white border border-brand-green/20 py-2 pl-4 pr-9 text-[11px] font-medium text-brand-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light-green sm:text-xs"
             >
-              <option value="newest">Sort : Newest</option>
-              <option value="oldest">Sort : Oldest</option>
+              <option value="newest">Terbaru</option>
+              <option value="oldest">Terlama</option>
             </select>
             <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-brand-green">
               ▾
             </span>
           </label>
         </div>
-
-        <div className="relative mt-8 isolate overflow-hidden rounded-[1.75rem] sm:mt-10 sm:rounded-[2rem]">
-          <div className="relative aspect-[16/7] min-h-[12rem] w-full sm:aspect-[21/8] sm:min-h-[16rem]">
-            <Image
-              src="/assets/images/donation-hero.jpg"
-              alt="Tangan yang berbagi kasih"
-              fill
-              priority
-              unoptimized
-              className="object-cover object-center"
-              sizes="(max-width: 1024px) 100vw, 72rem"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-brand-green/10 to-brand-green/50" />
-            <div className="absolute inset-0 flex items-center justify-end px-6 py-8 sm:px-12 lg:px-16">
-              <h1 className="max-w-md text-right font-instrument text-[1.85rem] italic leading-[1.15] text-brand-cream sm:text-4xl lg:text-[2.75rem]">
-                Lets Give Your Clothes a Second Story.
-              </h1>
-            </div>
-          </div>
-        </div>
-
-        <p className="mx-auto mt-10 max-w-3xl text-center font-instrument text-lg italic leading-relaxed text-brand-cream/75 sm:mt-12 sm:text-2xl">
-          &ldquo;Every piece of clothing you donate helps reduce landfill waste and brings dignity to
-          someone in need.&rdquo;
-        </p>
       </section>
-
-      <section className="mx-auto max-w-6xl px-2 pb-10 sm:px-8 lg:px-10">
-        <PeekCarousel
-          length={IMPACT_PHOTOS.length}
-          index={impactIndex}
-          onIndexChange={setImpactIndex}
-          label="Galeri dampak"
-        >
-          {(offset, position) => {
-            const photo = IMPACT_PHOTOS[wrapIndex(impactIndex + offset, IMPACT_PHOTOS.length)];
-            return (
-              <div
-                className={`relative overflow-hidden ${
-                  position === 'current'
-                    ? 'aspect-[16/9] rounded-[1.75rem] sm:rounded-[2rem]'
-                    : 'aspect-[4/5] rounded-[1.5rem] sm:aspect-[5/4]'
-                }`}
-              >
-                <Image
-                  src={photo.src}
-                  alt={photo.alt}
-                  fill
-                  unoptimized
-                  className="object-cover"
-                  style={{ objectPosition: photo.objectPosition }}
-                  sizes={position === 'current' ? '(max-width: 768px) 90vw, 42rem' : '180px'}
-                />
-              </div>
-            );
-          }}
-        </PeekCarousel>
-      </section>
-
-      <div className="flex justify-center px-6 pb-10">
-        <a href="#charity" className={PILL_CLASS}>
-          Open for charity
-        </a>
-      </div>
-
-      <section id="charity" className="scroll-mt-28 mx-auto max-w-6xl px-2 pb-6 sm:px-8 lg:px-10" aria-busy={loading}>
-        {error ? <p className="mb-4 text-center text-sm text-red-200">{error}</p> : null}
+      <section
+        id="charity"
+        className="scroll-mt-28 mx-auto max-w-6xl px-2 pb-6 sm:px-8 lg:px-10"
+        aria-busy={loading}
+      >
+        {error ? (
+          <p className="mb-4 text-center text-sm text-red-800">
+            Donasi belum bisa dimuat. Silakan coba lagi.
+          </p>
+        ) : null}
         {!loading && charities.length === 0 ? (
-          <p className="mb-4 text-center text-sm text-brand-cream/70">Belum ada yayasan untuk pencarian ini.</p>
+          <p className="mb-4 text-center text-sm text-brand-green/70">
+            Belum ada yayasan untuk pencarian ini.
+          </p>
         ) : null}
         <PeekCarousel
           length={charities.length}
@@ -325,21 +305,57 @@ export function DonationLanding() {
       </section>
 
       <div className="flex justify-center px-6 pb-16 pt-6 sm:pb-20">
-        {currentCharity ? (
+        {currentCharity && currentCharity.href !== '/donasi' ? (
           <Link href={currentCharity.href} className={PILL_CLASS}>
-            Open for donation
+            Lihat Kebutuhan Donasi
           </Link>
         ) : (
-          <span className={PILL_CLASS}>Open for donation</span>
+          <p className="text-sm text-brand-green">
+            {loading ? 'Memuat donasi...' : currentCharity ? 'Contoh yayasan penerima donasi' : ''}
+          </p>
         )}
       </div>
+      <div className="wrap-site pb-12">
+        <DonationSteps />
+      </div>
+      <section className="mx-auto max-w-6xl px-2 pb-10 sm:px-8 lg:px-10">
+        <PeekCarousel
+          length={IMPACT_PHOTOS.length}
+          index={impactIndex}
+          onIndexChange={setImpactIndex}
+          label="Galeri dampak"
+        >
+          {(offset, position) => {
+            const photo = IMPACT_PHOTOS[wrapIndex(impactIndex + offset, IMPACT_PHOTOS.length)];
+            return (
+              <div
+                className={`relative overflow-hidden ${
+                  position === 'current'
+                    ? 'aspect-[16/9] rounded-[1.75rem] sm:rounded-[2rem]'
+                    : 'aspect-[4/5] rounded-[1.5rem] sm:aspect-[5/4]'
+                }`}
+              >
+                <Image
+                  src={photo.src}
+                  alt={photo.alt}
+                  fill
+                  unoptimized
+                  className="object-cover"
+                  style={{ objectPosition: photo.objectPosition }}
+                  sizes={position === 'current' ? '(max-width: 768px) 90vw, 42rem' : '180px'}
+                />
+              </div>
+            );
+          }}
+        </PeekCarousel>
+      </section>
     </div>
   );
 }
 
 function CharityFeatureCard({ charity }: { charity: CharityCard }) {
   const inner = (
-    <article className="relative aspect-[16/9] overflow-hidden rounded-[1.75rem] bg-brand-cream p-1.5 sm:rounded-[2rem] sm:p-2">
+    <article className="relative w-full aspect-[16/9] min-h-72 overflow-hidden rounded-[1.75rem] bg-brand-cream p-1.5 sm:rounded-[2rem] sm:p-2">
       <div className="relative h-full overflow-hidden rounded-[1.35rem] sm:rounded-[1.55rem]">
         <Image
           src={charity.image}
@@ -351,24 +367,24 @@ function CharityFeatureCard({ charity }: { charity: CharityCard }) {
           sizes="(max-width: 768px) 90vw, 42rem"
         />
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent pt-24">
-          <div className="flex items-end justify-between gap-3 p-4 text-brand-cream sm:p-5">
-          <div className="min-w-0">
-            <p className="text-xs font-medium sm:text-sm">{charity.type}</p>
-            <h2 className="font-instrument text-3xl italic leading-none sm:text-4xl">{charity.name}</h2>
-            <p className="mt-3 flex items-start gap-1.5 text-[11px] text-brand-cream/90 sm:text-xs">
-              <PinIcon />
-              <span>{charity.address}</span>
-            </p>
-            <p className="mt-1 flex items-start gap-1.5 text-[11px] text-brand-cream/90 sm:text-xs">
-              <PhoneIcon />
-              <span>{charity.phone}</span>
-            </p>
-          </div>
-          {charity.needsDonation ? (
-            <span className="shrink-0 rounded-full bg-brand-green px-3 py-1.5 text-[10px] font-semibold text-brand-cream">
-              Need Donation
-            </span>
-          ) : null}
+          <div className="flex flex-wrap items-end justify-between gap-3 p-4 text-brand-cream sm:p-5">
+            <div className="min-w-0">
+              <p className="text-xs font-medium sm:text-sm">{charity.type}</p>
+              <h2 className="font-bold text-xl leading-tight sm:text-3xl">{charity.name}</h2>
+              <p className="mt-3 flex items-start gap-1.5 text-[11px] text-brand-cream/90 sm:text-xs">
+                <PinIcon />
+                <span>{charity.address}</span>
+              </p>
+              <p className="mt-1 flex items-start gap-1.5 text-[11px] text-brand-cream/90 sm:text-xs">
+                <PhoneIcon />
+                <span>{charity.phone}</span>
+              </p>
+            </div>
+            {charity.needsDonation ? (
+              <span className="shrink-0 rounded-full bg-[#ac4e32] px-3 py-1.5 text-[10px] font-semibold text-brand-cream">
+                Butuh Donasi
+              </span>
+            ) : null}
           </div>
         </div>
       </div>
@@ -404,7 +420,7 @@ function PeekCarousel({
 
   return (
     <div
-      className="grid grid-cols-[minmax(0,0.7fr)_minmax(0,1.7fr)_minmax(0,0.7fr)] items-center gap-2 sm:gap-4"
+      className="grid grid-cols-[8%_1fr_8%] md:grid-cols-[minmax(0,0.7fr)_minmax(0,1.7fr)_minmax(0,0.7fr)] items-center gap-2 sm:gap-4"
       aria-roledescription="carousel"
       aria-label={label}
     >
@@ -412,7 +428,7 @@ function PeekCarousel({
         type="button"
         onClick={() => go(-1)}
         aria-label="Sebelumnya"
-        className="min-w-0 overflow-hidden opacity-80 transition-opacity hover:opacity-100"
+        className="min-w-0 overflow-hidden max-md:[&>div]:aspect-[1/5] opacity-80 transition-opacity hover:opacity-100"
       >
         {children(-1, 'prev')}
       </button>
@@ -421,7 +437,7 @@ function PeekCarousel({
         type="button"
         onClick={() => go(1)}
         aria-label="Berikutnya"
-        className="min-w-0 overflow-hidden opacity-80 transition-opacity hover:opacity-100"
+        className="min-w-0 overflow-hidden max-md:[&>div]:aspect-[1/5] opacity-80 transition-opacity hover:opacity-100"
       >
         {children(1, 'next')}
       </button>
